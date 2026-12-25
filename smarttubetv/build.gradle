@@ -71,8 +71,8 @@ android {
         applicationId "app.smarttube"
         minSdkVersion project.properties.minSdkVersion
         targetSdkVersion project.properties.targetSdkVersion
-        versionCode 2489
-        versionName "32.99"
+        versionCode 2492
+        versionName "33.02"
 
         // Fork: local builds fetch the next release patch so About shows xx.xx.patch (CI writes the 3-part name itself at release)
         if (versionName ==~ /\d+\.\d+/) {
