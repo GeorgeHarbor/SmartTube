@@ -18,6 +18,7 @@ public interface PlayerConstants {
     int BACKGROUND_MODE_SOUND = 1;
     int BACKGROUND_MODE_PIP = 2;
     int BACKGROUND_MODE_PLAY_BEHIND = 3;
+    int BACKGROUND_MODE_MINI_PLAYER = 4; // Fork: in-app mini player
     int BUFFER_LOW = 3;
     int BUFFER_MEDIUM = 0;
     int BUFFER_HIGH = 1;

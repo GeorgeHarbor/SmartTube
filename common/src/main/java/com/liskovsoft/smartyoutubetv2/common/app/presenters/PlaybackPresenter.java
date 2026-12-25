@@ -6,6 +6,7 @@ import android.content.Context;
 
 import com.liskovsoft.mediaserviceinterfaces.data.MediaItemFormatInfo;
 import com.liskovsoft.mediaserviceinterfaces.data.MediaItemMetadata;
+import com.liskovsoft.sharedutils.helpers.Helpers;
 import com.liskovsoft.smartyoutubetv2.common.app.models.data.Playlist;
 import com.liskovsoft.smartyoutubetv2.common.app.models.data.Video;
 import com.liskovsoft.smartyoutubetv2.common.app.models.playback.BasePlayerController;
@@ -27,6 +28,7 @@ import com.liskovsoft.smartyoutubetv2.common.app.presenters.base.BasePresenter;
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.dialogs.menu.VideoMenuPresenter;
 import com.liskovsoft.smartyoutubetv2.common.app.views.PlaybackView;
 import com.liskovsoft.smartyoutubetv2.common.exoplayer.selector.FormatItem;
+import com.liskovsoft.smartyoutubetv2.common.prefs.PlayerData;
 import com.liskovsoft.smartyoutubetv2.common.utils.Utils;
 import com.liskovsoft.smartyoutubetv2.common.utils.Utils.ChainProcessor;
 import com.liskovsoft.smartyoutubetv2.common.utils.Utils.Processor;
@@ -123,6 +125,12 @@ public class PlaybackPresenter extends BasePresenter<PlaybackView> implements Pl
             getView().finishReally();
             setView(null);
             //getController(VideoStateController.class).saveState();
+        }
+
+        // Fork: the mini player already plays this video, so just expand it
+        if (isRunningInBackground() && PlayerData.instance(getContext()).getBackgroundMode() == PlayerData.BACKGROUND_MODE_MINI_PLAYER && video.videoId != null && getVideo() != null && Helpers.equals(video.videoId, getVideo().videoId)) {
+            getViewManager().startView(PlaybackView.class);
+            return;
         }
 
         onNewVideo(video);

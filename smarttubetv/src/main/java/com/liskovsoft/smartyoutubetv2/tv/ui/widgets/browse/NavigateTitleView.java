@@ -25,7 +25,6 @@ import com.liskovsoft.mediaserviceinterfaces.oauth.Account;
 import com.liskovsoft.sharedutils.locale.LocaleUtility;
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.SearchPresenter;
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.dialogs.PendingAppUpdate;
-import com.liskovsoft.smartyoutubetv2.common.app.models.data.Video;
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.PlaybackPresenter;
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.dialogs.AccountSelectionPresenter;
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.settings.AccountSettingsPresenter;
@@ -39,6 +38,7 @@ import com.liskovsoft.smartyoutubetv2.common.prefs.common.DataChangeBase.OnDataC
 import com.liskovsoft.smartyoutubetv2.common.prefs.GeneralData;
 import com.liskovsoft.smartyoutubetv2.common.prefs.MainUIData;
 import com.liskovsoft.smartyoutubetv2.common.utils.Utils;
+import com.liskovsoft.smartyoutubetv2.tv.ui.playback.MiniPlayer;
 import com.liskovsoft.smartyoutubetv2.tv.R;
 import com.liskovsoft.smartyoutubetv2.tv.ui.mod.leanback.playerglue.tooltips.TooltipCompatHandler;
 import com.liskovsoft.smartyoutubetv2.tv.ui.widgets.search.LongClickSearchOrbView;
@@ -61,7 +61,6 @@ public class NavigateTitleView extends TitleView implements OnDataChange, Accoun
     private LongClickSearchOrbView mAccountView;
     private SearchOrbView mLanguageView;
     private SearchOrbView mExitPip;
-    private TextView mPipTitle;
     private int mSearchVisibility = View.INVISIBLE;
     private int mBrandingVisibility = View.INVISIBLE;
     private DateTimeView mGlobalClock;
@@ -174,7 +173,6 @@ public class NavigateTitleView extends TitleView implements OnDataChange, Accoun
 
         if (mExitPip != null && (PlaybackPresenter.instance(getContext()).isRunningInBackground() || mSearchVisibility != View.VISIBLE)) {
             mExitPip.setVisibility(mSearchVisibility);
-            mPipTitle.setVisibility(mSearchVisibility);
         }
 
         if (mIsGlobalClockEnabled) {
@@ -329,8 +327,8 @@ public class NavigateTitleView extends TitleView implements OnDataChange, Accoun
             mMicView.setNextFocusLeftId(R.id.account_orb);
             mMicView.setNextFocusRightId(R.id.search_pill);
             mSearchPill.setNextFocusLeftId(R.id.mic_orb);
-            mSearchPill.setNextFocusRightId(R.id.update_orb);
-            mUpdateView.setNextFocusLeftId(R.id.search_pill);
+            mSearchPill.setNextFocusRightId(R.id.exit_pip);
+            mUpdateView.setNextFocusLeftId(R.id.exit_pip);
             mUpdateView.setNextFocusRightId(R.id.cast_orb);
             mCastView.setNextFocusLeftId(R.id.update_orb);
             mCastView.setNextFocusRightId(View.NO_ID);
@@ -344,11 +342,13 @@ public class NavigateTitleView extends TitleView implements OnDataChange, Accoun
         TooltipCompatHandler.setTooltipText(mLanguageView, getContext().getString(R.string.settings_language_country));
 
         mExitPip = findViewById(R.id.exit_pip);
-        mPipTitle = findViewById(R.id.pip_title);
-        mExitPip.setOnOrbClickedListener(v -> ViewManager.instance(getContext()).startView(PlaybackView.class));
-        ViewUtil.enableMarquee(mPipTitle);
-        ViewUtil.setTextScrollSpeed(mPipTitle, mainUIData.getCardTextScrollSpeed());
+        mExitPip.setOnOrbClickedListener(v -> MiniPlayer.expand(v, () -> ViewManager.instance(getContext()).startView(PlaybackView.class)));
         TooltipCompatHandler.setTooltipText(mExitPip, getContext().getString(R.string.return_to_background_video));
+        if (mSearchPill != null) {
+            // Fork: search | return to background video | update
+            mExitPip.setNextFocusLeftId(R.id.search_pill);
+            mExitPip.setNextFocusRightId(R.id.update_orb);
+        }
 
         mGlobalClock = findViewById(R.id.global_time);
         mGlobalClock.showDate(false);
@@ -406,12 +406,6 @@ public class NavigateTitleView extends TitleView implements OnDataChange, Accoun
         if (mExitPip != null) {
             int newVisibility = PlaybackPresenter.instance(getContext()).isRunningInBackground() ? mSearchVisibility : View.INVISIBLE;
             mExitPip.setVisibility(newVisibility);
-            mPipTitle.setVisibility(newVisibility);
-
-            if (newVisibility == View.VISIBLE) {
-                Video video = PlaybackPresenter.instance(getContext()).getVideo();
-                mPipTitle.setText(video != null ? String.format("%s - %s", video.getTitle(), video.getAuthor()) : "");
-            }
         }
     }
 

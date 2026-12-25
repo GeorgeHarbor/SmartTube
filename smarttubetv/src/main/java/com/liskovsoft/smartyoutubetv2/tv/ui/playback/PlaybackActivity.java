@@ -34,6 +34,7 @@ public class PlaybackActivity extends LeanbackActivity {
     // Off-condition slightly smaller for button debouncing.
     private static final float GAMEPAD_TRIGGER_INTENSITY_OFF = 0.45f;
     private boolean gamepadTriggerPressed = false;
+    private boolean mIsMinimized;
     private PlaybackFragment mPlaybackFragment;
 
     @Override
@@ -159,6 +160,16 @@ public class PlaybackActivity extends LeanbackActivity {
     public void finish() {
         Log.d(TAG, "Finishing activity...");
 
+        if (mIsMinimized) {
+            finishReally();
+            return;
+        }
+
+        if (isBackPressed() && MiniPlayer.isEnabled(this) && !getViewManager().isPlayerOnlyModeEnabled()) {
+            minimize();
+            return;
+        }
+
         //if (isBackgroundBackEnabled()) {
         //    mPlaybackFragment.blockEngine(true);
         //}
@@ -192,8 +203,32 @@ public class PlaybackActivity extends LeanbackActivity {
         }
     }
 
+    /**
+     * Fork: keep playing in the in-app mini player (see {@link MiniPlayer})
+     */
+    private void minimize() {
+        mIsMinimized = true;
+        mPlaybackFragment.blockEngine(true);
+        getViewManager().startParentView(this);
+    }
+
+    public boolean isMinimized() {
+        return mIsMinimized;
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+
+        mIsMinimized = false;
+    }
+
     @Override
     public void finishReally() {
+        if (mIsMinimized) {
+            mPlaybackFragment.blockEngine(false); // nothing left to keep playing for, release the engine right away
+        }
+
         super.finishReally();
 
         mPlaybackFragment.onFinish();

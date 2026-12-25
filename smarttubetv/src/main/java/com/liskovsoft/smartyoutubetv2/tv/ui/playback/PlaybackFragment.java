@@ -1,5 +1,6 @@
 package com.liskovsoft.smartyoutubetv2.tv.ui.playback;
 
+import android.app.Activity;
 import android.media.session.PlaybackState;
 import android.os.Build.VERSION;
 import android.os.Bundle;
@@ -357,10 +358,15 @@ public class PlaybackFragment extends SeekModePlaybackFragment implements Playba
             return;
         }
 
+        Activity miniPlayerHost = MiniPlayer.hideCurrent();
         releasePlayer();
         // Improve memory usage??? Player may hangs on a second after close
         //Runtime.getRuntime().gc();
         initializePlayer();
+
+        if (miniPlayerHost != null) {
+            MiniPlayer.show(miniPlayerHost);
+        }
     }
 
     @Override
@@ -386,6 +392,7 @@ public class PlaybackFragment extends SeekModePlaybackFragment implements Playba
     private void releasePlayer() {
         if (mPlayer != null) {
             Log.d(TAG, "releasePlayer: Start releasing player engine...");
+            MiniPlayer.hideCurrent();
             mPlaybackPresenter.onEngineReleased();
             destroyPlayerObjects();
         }
@@ -1089,6 +1096,13 @@ public class PlaybackFragment extends SeekModePlaybackFragment implements Playba
     @Override
     public boolean isEngineBlocked() {
         return mIsEngineBlocked;
+    }
+
+    /**
+     * Fork: the mini player renders this engine's video while the activity is minimized
+     */
+    public SimpleExoPlayer getExoPlayer() {
+        return mPlayer;
     }
 
     @Override

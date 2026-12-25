@@ -187,6 +187,15 @@ public class AppDialogUtil {
                     onSetCallback.run();
                 }, playerData.getBackgroundMode() == PlayerData.BACKGROUND_MODE_DEFAULT));
 
+        // Fork: BACK minimizes the player into the corner of the app, BACK again closes it
+        String miniPlayer = context.getString(R.string.option_background_playback_mini_player);
+        options.add(UiOptionItem.from(String.format("%s (%s)", miniPlayer, context.getString(R.string.pressing_back)),
+                optionItem -> {
+                    playerData.setBackgroundMode(PlayerData.BACKGROUND_MODE_MINI_PLAYER);
+                    generalData.setBackgroundPlaybackShortcut(GeneralData.BACKGROUND_PLAYBACK_SHORTCUT_BACK);
+                    onSetCallback.run();
+                }, playerData.getBackgroundMode() == PlayerData.BACKGROUND_MODE_MINI_PLAYER));
+
         if (Helpers.isPictureInPictureSupported(context)) {
             String pip = context.getString(R.string.option_background_playback_pip);
             options.add(UiOptionItem.from(String.format("%s (%s)", pip, context.getString(R.string.pressing_home)),

@@ -5,6 +5,7 @@ import android.os.Bundle;
 import android.view.KeyEvent;
 
 import com.liskovsoft.sharedutils.mylogger.Log;
+import com.liskovsoft.smartyoutubetv2.common.app.presenters.PlaybackPresenter;
 import com.liskovsoft.smartyoutubetv2.common.autoframerate.ModeSyncManager;
 import com.liskovsoft.smartyoutubetv2.common.misc.GlobalKeyTranslator;
 import com.liskovsoft.smartyoutubetv2.common.misc.MotherActivity;
@@ -12,6 +13,7 @@ import com.liskovsoft.smartyoutubetv2.common.misc.PlayerKeyTranslator;
 import com.liskovsoft.smartyoutubetv2.common.prefs.GeneralData;
 import com.liskovsoft.smartyoutubetv2.common.utils.Utils;
 import com.liskovsoft.smartyoutubetv2.tv.ui.common.keyhandler.DoubleBackManager2;
+import com.liskovsoft.smartyoutubetv2.tv.ui.playback.MiniPlayer;
 import com.liskovsoft.smartyoutubetv2.tv.ui.playback.PlaybackActivity;
 import com.liskovsoft.smartyoutubetv2.tv.ui.search.tags.SearchTagsActivity;
 
@@ -24,6 +26,7 @@ public abstract class LeanbackActivity extends MotherActivity {
     private ModeSyncManager mModeSyncManager;
     private DoubleBackManager2 mDoubleBackManager;
     private GlobalKeyTranslator mGlobalKeyTranslator;
+    private boolean mIsMiniPlayerBackPressed;
     private final Runnable sOnFinish = () -> Utils.forceFinishTheApp(this);
 
     @Override
@@ -44,7 +47,34 @@ public abstract class LeanbackActivity extends MotherActivity {
         Log.d(TAG, event);
 
         KeyEvent newEvent = mGlobalKeyTranslator.translate(event);
-        return super.dispatchKeyEvent(newEvent);
+        return closeMiniPlayerOnBack(newEvent) || super.dispatchKeyEvent(newEvent);
+    }
+
+    /**
+     * Fork: BACK closes the minimized player first (and swallows the key release)
+     */
+    private boolean closeMiniPlayerOnBack(KeyEvent event) {
+        if (event.getKeyCode() != KeyEvent.KEYCODE_BACK) {
+            return false;
+        }
+
+        if (event.getAction() == KeyEvent.ACTION_DOWN && MiniPlayer.isShown(this)) {
+            mIsMiniPlayerBackPressed = true;
+            MiniPlayer.close(this, () -> PlaybackPresenter.instance(this).forceFinish());
+            return true;
+        }
+
+        if (event.getAction() == KeyEvent.ACTION_UP && mIsMiniPlayerBackPressed) {
+            mIsMiniPlayerBackPressed = false;
+            return true;
+        }
+
+        return false;
+    }
+
+    private void closeMiniPlayer() {
+        MiniPlayer.hide(this);
+        PlaybackPresenter.instance(this).forceFinish();
     }
 
     public UriBackgroundManager getBackgroundManager() {
@@ -56,6 +86,7 @@ public abstract class LeanbackActivity extends MotherActivity {
         super.onStart();
 
         mBackgroundManager.onStart();
+        MiniPlayer.show(this);
     }
 
     @Override
@@ -75,6 +106,19 @@ public abstract class LeanbackActivity extends MotherActivity {
     protected void onStop() {
         super.onStop();
         mBackgroundManager.onStop();
+        MiniPlayer.hide(this);
+    }
+
+    /**
+     * HOME pressed. Don't keep the mini player playing outside the app.
+     */
+    @Override
+    protected void onUserLeaveHint() {
+        super.onUserLeaveHint();
+
+        if (MiniPlayer.isShown(this) && !getViewManager().isNewViewPending()) {
+            closeMiniPlayer();
+        }
     }
 
     @Override
@@ -121,7 +165,10 @@ public abstract class LeanbackActivity extends MotherActivity {
     @Override
     public void finishReally() {
         // Mandatory line. Fix un-proper view order (especially for playback view).
-        getViewManager().startParentView(this);
+        // Fork: the minimized player has already left the view stack
+        if (!(this instanceof PlaybackActivity && ((PlaybackActivity) this).isMinimized())) {
+            getViewManager().startParentView(this);
+        }
         super.finishReally();
     }
 

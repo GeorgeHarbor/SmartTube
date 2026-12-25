@@ -269,7 +269,13 @@ public final class LeanbackPlayerAdapter extends PlayerAdapter implements Runnab
 
     @Override
     public void surfaceDestroyed(SurfaceHolder surfaceHolder) {
-      setVideoSurface(null);
+      // MOD: keep the output another view took over meanwhile (e.g. the in-app mini player)
+      hasSurface = false;
+      Player.VideoComponent videoComponent = player.getVideoComponent();
+      if (videoComponent != null) {
+        videoComponent.clearVideoSurface(surfaceHolder.getSurface());
+      }
+      maybeNotifyPreparedStateChanged(getCallback());
     }
 
     // Player.EventListener implementation.
